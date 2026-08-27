@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build / dist
+build/
+dist/
+*.egg-info/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+
+# App local data — never commit user-specific data even though it lives
+# outside the repo by default, a developer running locally will create it.
+# Keep this list explicit so a future tool cannot silently include it.
+appdata/
+*.sqlite3
+*.log

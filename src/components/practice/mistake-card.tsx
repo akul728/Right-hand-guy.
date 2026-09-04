@@ -7,6 +7,7 @@ import { Check, ChevronDown, NotebookPen, Trash2 } from "lucide-react";
 import { Badge, DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import { ExplainQuestionButton } from "@/components/learn/explain-question-button";
 import { useToast } from "@/components/ui/toast";
 import { updateMistakeNote, updateMistakeStatus } from "@/lib/actions/practice";
 import { MISTAKE_TYPES } from "@/lib/config";
@@ -107,6 +108,8 @@ export function MistakeCard({ entry }: { entry: MistakeEntry }) {
                 <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-fg-muted">{entry.solution}</p>
               </div>
             ) : null}
+
+            <ExplainQuestionButton questionId={entry.questionId} label="Explain why I got this wrong" />
 
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-fg-subtle">

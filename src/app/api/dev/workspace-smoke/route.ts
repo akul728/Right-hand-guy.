@@ -14,6 +14,11 @@ import {
 import { reviewFlashcard, reviewRevisionItem, saveFlashcard, saveNote, saveRevisionItem } from "@/lib/actions/learn";
 import { logStudySession, saveExam, saveHabit, saveTimetableBlock, toggleHabitEntry } from "@/lib/actions/planner";
 import { createTask, toggleTask } from "@/lib/actions/tasks";
+import { toggleBookmark } from "@/lib/actions/practice";
+import { explainQuestion } from "@/lib/actions/tutor";
+import { questions } from "@/lib/db/schema";
+import { getBookmarkedFormulas } from "@/lib/queries/practice";
+import { formulas } from "@/lib/db/schema";
 
 /**
  * Dev-only: drives the real Learn + Planner server actions end to end and then
@@ -119,6 +124,35 @@ export async function GET() {
 
   const study = await logStudySession({ type: "manual", minutes: 30, topic: "QA harness session" });
   steps.logStudySession = study.ok ? study.data : study;
+
+  // --- Saved formulas: star one, prove it is readable on the saved page ------
+  const [someFormula] = await db.select({ id: formulas.id, title: formulas.title }).from(formulas).limit(1);
+  if (someFormula) {
+    const starred = await toggleBookmark("formula", someFormula.id, someFormula.title);
+    const savedList = await getBookmarkedFormulas(userId);
+    steps.formulaBookmark = {
+      starred: starred.ok ? starred.data : starred,
+      visibleOnSavedPage: savedList.some((row) => row.id === someFormula.id),
+      savedCount: savedList.length,
+    };
+    // Unstar again so the harness leaves no trace.
+    await toggleBookmark("formula", someFormula.id, someFormula.title);
+    steps.formulaBookmarkAfterUnstar = (await getBookmarkedFormulas(userId)).length;
+  }
+
+  // --- AI explain: must return the stored solution when AI is switched off ---
+  const [someQuestion] = await db.select({ id: questions.id }).from(questions).limit(1);
+  if (someQuestion) {
+    const explained = await explainQuestion(someQuestion.id);
+    steps.explainQuestion = explained.ok
+      ? {
+          source: explained.data.source,
+          model: explained.data.model,
+          contentPreview: explained.data.content.slice(0, 120),
+          notice: explained.data.notice,
+        }
+      : explained;
+  }
 
   const after = {
     notes: await countRows(() =>

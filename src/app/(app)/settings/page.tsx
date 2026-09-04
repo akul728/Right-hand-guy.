@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { requireOnboardedUser } from "@/lib/auth/session";
 import { getProfilePage } from "@/lib/queries/profile";
+import { getAiQuota } from "@/lib/plan";
+import { isAiConfigured } from "@/lib/ai/client";
+import { PlanCard } from "@/components/profile/plan-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { SettingsPanel } from "@/components/profile/settings-panel";
 
@@ -9,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const user = await requireOnboardedUser();
-  const { settings } = await getProfilePage(user.id);
+  const [{ settings }, quota] = await Promise.all([getProfilePage(user.id), getAiQuota(user.id)]);
 
   return (
     <>
@@ -19,7 +22,8 @@ export default async function SettingsPage() {
         backHref="/profile"
         backLabel="Profile"
       />
-      <div className="max-w-3xl">
+      <div className="max-w-3xl space-y-5">
+        <PlanCard plan={quota.plan} quota={quota} aiEnabled={isAiConfigured()} />
         <SettingsPanel
           initial={{
             theme: settings?.theme ?? "system",

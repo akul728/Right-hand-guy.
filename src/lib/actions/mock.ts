@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { mockTestAttempts, mockTests, practiceSessionQuestions, practiceSessions } from "@/lib/db/schema";
 import { buildPaper, checkAvailability, findPattern, type MockSection } from "@/lib/mock/patterns";
+import { getPlanLimits } from "@/lib/plan";
 import { fail, ok, withUser, type ActionResult } from "./utils";
 
 const sectionSchema = z.object({
@@ -55,6 +56,12 @@ export async function startMockTest(
     const kind = pattern?.kind ?? data.kind;
 
     const requested = sections.reduce((sum, section) => sum + section.count, 0);
+    const { plan, limits } = await getPlanLimits(userId);
+    if (requested > limits.mockQuestionsMax) {
+      return fail(
+        `That paper asks for ${requested} questions; the ${plan} plan allows ${limits.mockQuestionsMax}. Trim a section and try again.`,
+      );
+    }
     const availability = await checkAvailability(sections);
     const usableSections = availability
       .map((section) => ({ ...section, count: Math.min(section.count, section.available) }))

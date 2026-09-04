@@ -115,6 +115,26 @@ export const userSettings = pgTable(
   (t) => [uniqueIndex("user_settings_user_unique").on(t.userId)],
 );
 
+/**
+ * Per-day AI request counter. Feature tiers are enforced against this, so the
+ * FREE/PRO/PREMIUM architecture is backed by real stored usage rather than a
+ * constant that nothing reads. No payment data is stored anywhere.
+ */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    usageDate: date("usage_date").notNull(),
+    requests: integer("requests").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ai_usage_user_day_unique").on(t.userId, t.usageDate)],
+);
+
+export type AiUsage = typeof aiUsage.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Profile = typeof profiles.$inferSelect;
 export type UserSettings = typeof userSettings.$inferSelect;

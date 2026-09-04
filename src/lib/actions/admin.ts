@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { importBatches, questionReports, questions } from "@/lib/db/schema";
 import { importQuestions, parseCsv, type ImportResult } from "@/lib/questions/import";
+import { getPlanLimits } from "@/lib/plan";
 import { fail, ok, withAdmin, type ActionResult } from "./utils";
 
 const importSchema = z.object({
@@ -48,7 +49,12 @@ export async function importQuestionFile(input: ImportInput): Promise<ActionResu
     }
 
     if (rows.length === 0) return fail("The file parsed cleanly but contained no rows.");
-    if (rows.length > 5000) return fail("Import at most 5000 questions at a time.");
+    const { plan, limits } = await getPlanLimits(userId);
+    if (rows.length > limits.importRowsPerFile) {
+      return fail(
+        `That file has ${rows.length} rows; the ${plan} plan accepts ${limits.importRowsPerFile} per import. Split the file and run it again.`,
+      );
+    }
 
     const db = await getDb();
 

@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import {
   bookmarks,
   chapters,
+  formulas,
   mistakes,
   practiceSessionQuestions,
   practiceSessions,
@@ -216,6 +217,34 @@ export async function getBookmarkedQuestions(userId: string) {
     .innerJoin(subjects, eq(subjects.id, questions.subjectId))
     .leftJoin(chapters, eq(chapters.id, questions.chapterId))
     .where(and(eq(bookmarks.userId, userId), eq(bookmarks.itemType, "question")))
+    .orderBy(desc(bookmarks.createdAt))
+    .limit(200);
+}
+
+/**
+ * Formulas the user starred from the formula sheet. These were being written by
+ * the bookmark action but had no read path, so saved formulas were invisible.
+ */
+export async function getBookmarkedFormulas(userId: string) {
+  const db = await getDb();
+  return db
+    .select({
+      bookmarkId: bookmarks.id,
+      createdAt: bookmarks.createdAt,
+      id: formulas.id,
+      title: formulas.title,
+      expression: formulas.expression,
+      description: formulas.description,
+      topic: formulas.topic,
+      subjectName: subjects.name,
+      subjectCode: subjects.code,
+      chapterName: chapters.name,
+    })
+    .from(bookmarks)
+    .innerJoin(formulas, eq(formulas.id, bookmarks.itemId))
+    .innerJoin(subjects, eq(subjects.id, formulas.subjectId))
+    .leftJoin(chapters, eq(chapters.id, formulas.chapterId))
+    .where(and(eq(bookmarks.userId, userId), eq(bookmarks.itemType, "formula")))
     .orderBy(desc(bookmarks.createdAt))
     .limit(200);
 }

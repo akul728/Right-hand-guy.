@@ -79,9 +79,15 @@ export function canAccess(feature: FeatureKey, plan: Plan = "free"): boolean {
   return planRank[plan] >= planRank[required];
 }
 
-/** True when a real AI provider is configured through env vars. */
+/**
+ * True when a real AI provider is configured through env vars.
+ *
+ * The single source of truth is `AI_API_KEY`: `AI_PROVIDER`, `AI_BASE_URL` and
+ * `AI_MODEL` are all optional refinements. `@/lib/ai/client` re-exports the same
+ * rule for server code — keep the two in step.
+ */
 export function isAiConfigured(): boolean {
-  return Boolean(process.env.AI_API_KEY && process.env.AI_PROVIDER);
+  return Boolean(process.env.AI_API_KEY);
 }
 
 export const SUBJECT_THEME: Record<string, { text: string; bg: string; ring: string; dot: string; bar: string }> = {

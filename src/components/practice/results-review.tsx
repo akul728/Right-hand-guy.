@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { MISTAKE_TYPES } from "@/lib/config";
 import { setMistakeReason, toggleBookmark } from "@/lib/actions/practice";
 import { cn } from "@/lib/utils/cn";
+import { ExplainQuestionButton } from "@/components/learn/explain-question-button";
 import { Star } from "lucide-react";
 
 export type ReviewItem = {
@@ -185,6 +186,12 @@ function ReviewRow({ item, open, onToggle }: { item: ReviewItem; open: boolean; 
             <div className="mt-3 rounded-lg border border-line bg-surface p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-fg-subtle">Solution</p>
               <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-fg-muted">{item.solution}</p>
+            </div>
+          ) : null}
+
+          {item.isCorrect === false ? (
+            <div className="mt-3">
+              <ExplainQuestionButton questionId={item.id} />
             </div>
           ) : null}
 

@@ -14,6 +14,25 @@ Verified against a running server and a clean `next build` on 2026-09-04.
 | 6 | Analytics: overview, subjects, chapters, mistake patterns, study time | Done |
 | 7 | AI: provider-agnostic client, offline explainer fallback, study assistant | Done |
 | 8 | Profile, badges, settings, data export, /more, admin + CSV/JSON import, icons | Done |
+| 9 | Audit fixes: saved formulas, AI explain wiring, real feature tiers, loading states | Done |
+
+## Phase 9 — gaps closed after auditing the codebase
+
+Each of these was code that existed but was not reachable or not enforced:
+
+- **Saved formulas** — the formula sheet wrote `bookmarks` rows with
+  `itemType='formula'` that nothing ever read. `/practice/bookmarks` now has
+  Questions / Formulas tabs, and un-starring works from either place.
+- **`explainQuestion`** — a working server action with no caller. Wired into
+  results review and the mistake book; labels itself "stored solution" when no
+  AI provider is configured.
+- **Feature tiers** — `canAccess` was dead code with every feature marked free.
+  Tiers are now backed by an `ai_usage` table (migration `0001`) and enforced on
+  AI requests, import size and mock length, with the allowance shown in
+  Settings. Still no payments, and no study feature is locked.
+- **Two conflicting `isAiConfigured` definitions** — config required
+  `AI_API_KEY && AI_PROVIDER`, the client required only `AI_API_KEY`. Unified.
+- **Loading states** — added an app-wide streaming skeleton.
 
 ## How correctness was verified
 
@@ -27,6 +46,11 @@ Verified against a running server and a clean `next build` on 2026-09-04.
   re-import is detected as duplicates.
 - Learn/Planner writes re-read from Postgres after each action; timetable
   overlaps and future habit ticks are rejected.
+- AI quota counted to exactly 25/25 on the free plan, refused call 26, then
+  reset — verified against the `ai_usage` table.
+- Formula star → appears on the saved page → un-star → gone (round trip).
+- `explainQuestion` returns the stored solution labelled
+  "no AI model is configured" while AI is off.
 
 ## Dev-only QA harnesses
 
@@ -37,6 +61,7 @@ All return 404 unless `NODE_ENV=development`:
 - `/api/dev/import-smoke` — CSV validate / import / dedupe / cleanup
 - `/api/dev/workspace-smoke` — Learn + Planner write paths
 - `/api/dev/whoami-stats` — per-user computed statistics
+- `/api/dev/plan-smoke` — proves the AI quota counts, blocks at the limit and resets
 
 ## Not implemented by design
 

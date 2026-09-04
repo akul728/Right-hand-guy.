@@ -9,6 +9,20 @@ import { chapters, questions, subjects, topics } from "@/lib/db/schema";
  * so both paths validate, normalise and de-duplicate identically.
  */
 
+/**
+ * CSV files spell "no value" as an empty cell. Without this, z.coerce.number()
+ * turns "" into 0 and every row that omits a year is rejected. Applied to both
+ * the importer and the admin validate-only pass so they agree exactly.
+ */
+export function normaliseImportRow(row: unknown): unknown {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return row;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(row as Record<string, unknown>)) {
+    out[key] = typeof value === "string" && value.trim() === "" ? undefined : value;
+  }
+  return out;
+}
+
 export const questionImportSchema = z.object({
   exam: z.string().trim().min(1).default("jee-main"),
   year: z.coerce.number().int().min(1950).max(2100).optional().nullable(),
@@ -167,7 +181,7 @@ export async function importQuestions(
 
   for (let index = 0; index < rawRows.length; index += 1) {
     const rowNumber = index + 1;
-    const parsed = questionImportSchema.safeParse(rawRows[index]);
+    const parsed = questionImportSchema.safeParse(normaliseImportRow(rawRows[index]));
     if (!parsed.success) {
       result.failed += 1;
       result.errors.push({

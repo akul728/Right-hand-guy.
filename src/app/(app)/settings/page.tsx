@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { requireOnboardedUser } from "@/lib/auth/session";
+import { getProfilePage } from "@/lib/queries/profile";
+import { PageHeader } from "@/components/layout/page-header";
+import { SettingsPanel } from "@/components/profile/settings-panel";
+
+export const metadata: Metadata = { title: "Settings" };
+export const dynamic = "force-dynamic";
+
+export default async function SettingsPage() {
+  const user = await requireOnboardedUser();
+  const { settings } = await getProfilePage(user.id);
+
+  return (
+    <>
+      <PageHeader
+        title="Settings"
+        description="Appearance, reminders, timer defaults, security and your data."
+        backHref="/profile"
+        backLabel="Profile"
+      />
+      <div className="max-w-3xl">
+        <SettingsPanel
+          initial={{
+            theme: settings?.theme ?? "system",
+            notificationsEnabled: settings?.notificationsEnabled ?? true,
+            remindRevision: settings?.remindRevision ?? true,
+            remindTasks: settings?.remindTasks ?? true,
+            remindHabits: settings?.remindHabits ?? false,
+            remindExamCountdown: settings?.remindExamCountdown ?? true,
+            pomodoroFocusMinutes: settings?.pomodoroFocusMinutes ?? 25,
+            pomodoroShortBreak: settings?.pomodoroShortBreak ?? 5,
+            pomodoroLongBreak: settings?.pomodoroLongBreak ?? 15,
+            pomodoroCycles: settings?.pomodoroCycles ?? 4,
+            soundEnabled: settings?.soundEnabled ?? true,
+          }}
+        />
+      </div>
+    </>
+  );
+}

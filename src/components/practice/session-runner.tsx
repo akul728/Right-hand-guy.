@@ -82,6 +82,17 @@ export function SessionRunner({
 
   const questions = initialQuestions;
   const current = questions[index];
+
+  // Section tabs: papers that span multiple subjects behave like a real exam.
+  const sections = React.useMemo(() => {
+    const map = new Map<string, { name: string; firstIndex: number; count: number }>();
+    questions.forEach((question, i) => {
+      const entry = map.get(question.subjectCode);
+      if (entry) entry.count += 1;
+      else map.set(question.subjectCode, { name: question.subjectName, firstIndex: i, count: 1 });
+    });
+    return [...map.entries()].map(([code, value]) => ({ code, ...value }));
+  }, [questions]);
   const questionStart = React.useRef<number>(Date.now());
   const [elapsed, setElapsed] = React.useState(0);
   const [remaining, setRemaining] = React.useState<number | null>(null);
@@ -289,6 +300,32 @@ export function SessionRunner({
             style={{ width: `${((index + 1) / questions.length) * 100}%` }}
           />
         </div>
+
+        {sections.length > 1 ? (
+          <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Sections">
+            {sections.map((section) => {
+              const active = current?.subjectCode === section.code;
+              return (
+                <button
+                  key={section.code}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => void goTo(section.firstIndex)}
+                  className={cn(
+                    "shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                    active
+                      ? "border-brand bg-brand-soft text-brand dark:text-indigo-200"
+                      : "border-line bg-surface text-fg-muted hover:text-fg",
+                  )}
+                >
+                  {section.name}
+                  <span className="ml-1.5 text-[11px] text-fg-subtle">{section.count}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_260px]">

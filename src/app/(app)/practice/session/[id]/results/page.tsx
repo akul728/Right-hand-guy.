@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { ProgressRing } from "@/components/ui/progress";
 import { ResultsReview, type ReviewItem } from "@/components/practice/results-review";
+import { getSectionResults } from "@/lib/queries/mock";
 import { cn } from "@/lib/utils/cn";
 import { formatSeconds } from "@/lib/utils/format";
 import { subjectTheme } from "@/lib/config";
@@ -85,6 +86,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ id: st
     .limit(1);
   const delta = previous ? Math.round(accuracy - Number(previous.accuracy ?? 0)) : null;
 
+  const sections = session.mode === "mock" ? await getSectionResults(user.id, id) : [];
   const wrongIds = data.rows.filter((r) => r.sq.isCorrect === false).map((r) => r.question.id);
   const avgSeconds = attempted > 0 ? Math.round(session.durationSeconds / Math.max(1, attempted)) : 0;
 
@@ -147,6 +149,36 @@ export default async function ResultsPage({ params }: { params: Promise<{ id: st
               <Row icon={Target} label="Attempted" value={`${attempted} / ${session.questionCount}`} />
             </dl>
           </Card>
+
+          {sections.length > 0 ? (
+            <Card className="p-5">
+              <SectionHeading title="Sectional analysis" description="Where the marks came from." className="mb-3" />
+              <ul className="space-y-3">
+                {sections.map((section) => (
+                  <li key={section.subject} className="rounded-xl border border-line p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold">{section.subjectName}</p>
+                      <span className="text-sm font-semibold tabular-nums">{Math.round(section.score)}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-fg-muted">
+                      {section.correct} correct · {section.incorrect} wrong · {section.total - section.attempted} skipped
+                    </p>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                      <div
+                        className={cn("h-full rounded-full", subjectTheme(section.subject).bar)}
+                        style={{ width: `${Math.round(section.accuracy)}%` }}
+                      />
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-fg-subtle">
+                      {Math.round(section.accuracy)}% accuracy ·{" "}
+                      {section.attempted > 0 ? Math.round(section.timeSeconds / section.attempted) : 0}s per attempted
+                      question
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
 
           {chapterRows.length > 1 ? (
             <Card className="p-5">

@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { practiceSessionQuestions, practiceSessions, questions } from "@/lib/db/schema";
 import { requireUserId } from "@/lib/auth/session";
 import { finishSession, startPracticeSession, submitAnswer } from "@/lib/actions/practice";
+import { startMockTest } from "@/lib/actions/mock";
 
 /**
  * Development-only end-to-end harness for the practice engine. Creates a real
@@ -18,7 +19,11 @@ export async function GET(request: Request) {
   const count = Number(url.searchParams.get("count") ?? 4);
 
   const userId = await requireUserId();
-  const started = await startPracticeSession({ mode, count, minutes: mode === "practice" ? null : 20 });
+  const patternId = url.searchParams.get("pattern");
+
+  const started = patternId
+    ? await startMockTest({ patternId })
+    : await startPracticeSession({ mode, count, minutes: mode === "practice" ? null : 20 });
   if (!started.ok) return NextResponse.json({ step: "start", error: started.error }, { status: 400 });
 
   const sessionId = started.data.sessionId;
@@ -44,7 +49,7 @@ export async function GET(request: Request) {
       questionId: row.question.id,
       answer,
       timeTakenSeconds: 20 + index,
-      immediateFeedback: mode !== "test",
+      immediateFeedback: !patternId && mode !== "test",
     });
     feedback.push(result.ok ? result.data : { error: result.error });
   }
@@ -60,9 +65,9 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     sessionId,
-    mode,
+    mode: patternId ? `mock:${patternId}` : mode,
     questions: rows.length,
-    feedback,
+    feedback: patternId ? feedback.length : feedback,
     persisted: {
       status: session.status,
       correct: session.correct,

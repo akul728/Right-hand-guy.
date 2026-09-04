@@ -30,6 +30,9 @@ export const QUESTION_TYPES = [
   { value: "assertion-reason", label: "Assertion & reason" },
 ] as const;
 
+/** Default daily question goal used by the dashboard, practice hub and nudges. */
+export const DAILY_QUESTION_TARGET = 15;
+
 export const MISTAKE_TYPES = [
   { value: "conceptual", label: "Conceptual", hint: "Did not understand the underlying idea" },
   { value: "calculation", label: "Calculation", hint: "Method right, arithmetic/algebra slipped" },

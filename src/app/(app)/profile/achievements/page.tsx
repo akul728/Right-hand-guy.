@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Award, Bug, Clipboard, Clock, Flame, Layers, NotebookPen, Repeat, Target } from "lucide-react";
 import { requireOnboardedUser } from "@/lib/auth/session";
-import { getAchievementProgress, getUnlockedAchievements } from "@/lib/queries/profile";
-import { syncAchievements } from "@/lib/actions/profile";
+import { getAchievementProgress, getUnlockedAchievements, syncAchievementsForUser } from "@/lib/queries/profile";
 import { ACHIEVEMENTS } from "@/lib/achievements";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
@@ -26,7 +25,7 @@ const ICONS: Record<string, React.ElementType> = {
 
 export default async function AchievementsPage() {
   const user = await requireOnboardedUser();
-  await syncAchievements();
+  await syncAchievementsForUser(user.id);
 
   const [progress, unlocked] = await Promise.all([
     getAchievementProgress(user.id),

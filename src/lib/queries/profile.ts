@@ -16,6 +16,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import { getStreak } from "@/lib/analytics/stats";
+import { ACHIEVEMENTS } from "@/lib/achievements";
 
 export async function getProfilePage(userId: string) {
   const db = await getDb();
@@ -139,6 +140,27 @@ export async function getAchievementProgress(userId: string): Promise<Record<str
     "note-taker": noteCount?.value ?? 0,
     "deep-work": studyMinutes?.value ?? 0,
   };
+}
+
+/**
+ * Unlocks any newly earned badges. Safe to call during a render: it performs
+ * inserts only and never calls revalidatePath (which Next forbids mid-render).
+ */
+export async function syncAchievementsForUser(userId: string): Promise<string[]> {
+  const db = await getDb();
+  const progress = await getAchievementProgress(userId);
+  const existing = await db.select({ key: achievements.key }).from(achievements).where(eq(achievements.userId, userId));
+  const have = new Set(existing.map((row) => row.key));
+
+  const unlocked: string[] = [];
+  for (const definition of ACHIEVEMENTS) {
+    if (have.has(definition.key)) continue;
+    if ((progress[definition.key] ?? 0) >= definition.target) {
+      await db.insert(achievements).values({ userId, key: definition.key }).onConflictDoNothing();
+      unlocked.push(definition.key);
+    }
+  }
+  return unlocked;
 }
 
 export async function getUnlockedAchievements(userId: string) {

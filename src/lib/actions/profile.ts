@@ -302,26 +302,15 @@ export async function deleteAccount(confirmation: string): Promise<ActionResult<
 
 /* ---------------------------------------------------------- achievements */
 
-/** Unlocks anything newly earned. Called from the profile page load. */
+/** Client-callable wrapper: unlocks badges and refreshes the badge pages. */
 export async function syncAchievements(): Promise<ActionResult<{ unlocked: string[] }>> {
   return withUser<{ unlocked: string[] }>(async (userId) => {
-    const db = await getDb();
-    const { getAchievementProgress } = await import("@/lib/queries/profile");
-    const progress = await getAchievementProgress(userId);
-
-    const existing = await db.select({ key: achievements.key }).from(achievements).where(eq(achievements.userId, userId));
-    const have = new Set(existing.map((row) => row.key));
-
-    const unlocked: string[] = [];
-    for (const definition of ACHIEVEMENTS) {
-      if (have.has(definition.key)) continue;
-      if ((progress[definition.key] ?? 0) >= definition.target) {
-        await db.insert(achievements).values({ userId, key: definition.key }).onConflictDoNothing();
-        unlocked.push(definition.key);
-      }
+    const { syncAchievementsForUser } = await import("@/lib/queries/profile");
+    const unlocked = await syncAchievementsForUser(userId);
+    if (unlocked.length > 0) {
+      revalidatePath("/profile");
+      revalidatePath("/profile/achievements");
     }
-
-    if (unlocked.length > 0) revalidatePath("/profile/achievements");
     return ok({ unlocked });
   });
 }

@@ -2,8 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Award, Clock, Flame, LogOut, Settings, Target } from "lucide-react";
 import { requireOnboardedUser } from "@/lib/auth/session";
-import { getProfilePage, getAchievementProgress, getUnlockedAchievements } from "@/lib/queries/profile";
-import { syncAchievements } from "@/lib/actions/profile";
+import {
+  getProfilePage,
+  getAchievementProgress,
+  getUnlockedAchievements,
+  syncAchievementsForUser,
+} from "@/lib/queries/profile";
 import { ACHIEVEMENTS } from "@/lib/achievements";
 import { signOutAction } from "@/lib/actions/auth";
 import { PageHeader } from "@/components/layout/page-header";
@@ -31,7 +35,7 @@ export default async function ProfilePage() {
   const user = await requireOnboardedUser();
 
   // Unlock anything newly earned before rendering, so the count is honest.
-  await syncAchievements();
+  await syncAchievementsForUser(user.id);
 
   const [data, progress, unlocked] = await Promise.all([
     getProfilePage(user.id),
